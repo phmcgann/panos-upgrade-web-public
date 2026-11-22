@@ -1,0 +1,21 @@
+{# A version dropdown filled from the device's software list, with a typed fallback #}
+{% macro version_picker(device, groups, required=false, placeholder="e.g. 11.1.6-h3") %}
+<span class="version-picker" data-version-picker data-device-id="{{ device.id }}"
+      data-checked="{{ device.software_checked_at | iso }}">
+  <select name="target_version" data-version-select {{ "required" if required }} aria-label="Target PAN-OS version">
+    <option value="">{{ "Choose a version" if required else "No target version" }}</option>
+    {% for g in groups %}
+    <optgroup label="PAN-OS {{ g.release }}">
+      {% for v in g.versions %}<option value="{{ v.version }}">{{ v.label }}</option>{% endfor %}
+    </optgroup>
+    {% endfor %}
+    <option value="__other__">Other version (type it in)…</option>
+  </select>
+  <input data-version-other hidden autocomplete="off" placeholder="{{ placeholder }}" aria-label="Target PAN-OS version">
+  <span class="hint small" data-version-status>
+    {% if device.software_checked_at %}{{ "Versions" if groups else "No versions" }} newer than {{ device.sw_version or "the running one" }}
+    in the device's list (read <time datetime="{{ device.software_checked_at | iso }}"></time>).{% else %}Reading the device's software list…{% endif %}
+  </span>
+  <button type="button" class="link-button small" data-version-refresh>Refresh list</button>
+</span>
+{% endmacro %}

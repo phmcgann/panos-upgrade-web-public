@@ -1,0 +1,19 @@
+# HTTPS in front of the web UI (docker compose --profile https).
+# Settings come from .env: TLS_HOSTNAME, and TLS_CERT, which is "internal"
+# (a certificate from Caddy's own private CA) or "/certs/<cert>.pem /certs/<key>.pem"
+# (your own certificate and key, placed in ./certs).
+{
+	admin off
+	# Don't try to install Caddy's CA into the container's trust store
+	skip_install_trust
+}
+
+https://{$TLS_HOSTNAME} {
+	tls {$TLS_CERT}
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy app:8000
+}

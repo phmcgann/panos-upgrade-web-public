@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/users">← Users</a></p>
+<h1>{{ "Edit " ~ person.display_name if person else "Add user" }}</h1>
+<form method="post" action="{{ '/users/%d/edit' % person.id if person else '/users' }}" class="card">
+  {% if person %}
+  <p class="muted">Username <code>{{ person.username }}</code></p>
+  {% else %}
+  <label>Username <input name="username" autocomplete="off" required pattern="[a-z0-9][a-z0-9._@\-]{1,99}"
+         title="Lowercase letters, digits, and . _ @ -"></label>
+  {% endif %}
+  <label>Full name <input name="full_name" value="{{ person.full_name if person else '' }}" autocomplete="off"></label>
+  <label>Role
+    <select name="role">
+      {% for r in roles %}<option value="{{ r }}" {{ "selected" if person and person.role == r }}>{{ "Admin" if r == "admin" else "Engineer" }}</option>{% endfor %}
+    </select>
+  </label>
+  <p class="hint">Admins can also add users, reset their passwords and see the activity log.</p>
+  {% if person %}
+  <label class="check"><input type="checkbox" name="active" value="true" {{ "checked" if person.active }}> Can log in</label>
+  <label>New password <input name="new_password" type="password" autocomplete="new-password" minlength="12"
+         placeholder="Leave blank to keep the current one"></label>
+  <p class="hint">A new password here is temporary: they choose their own the next time they log in.</p>
+  {% else %}
+  <label>Temporary password <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+  <p class="hint">At least 12 characters. They choose their own when they first log in.</p>
+  {% endif %}
+  <div class="actions">
+    <button class="primary">Save</button>
+    <a href="/users">Cancel</a>
+  </div>
+</form>
+{% endblock %}

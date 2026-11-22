@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_job_status.html" import status_badge, job_label %}
+{% block content %}
+{% if client %}<p><a href="/clients/{{ client.id }}">← {{ client.name }}</a></p>{% endif %}
+<div class="page-head">
+  <h1>{{ client.name ~ " jobs" if client else "Jobs" }}</h1>
+</div>
+{% if jobs %}
+<table data-refresh-while-active="{{ 'true' if jobs | selectattr('is_active') | list else 'false' }}">
+  <thead><tr><th>#</th><th>Device</th>{% if not client %}<th>Client</th>{% endif %}<th>Job</th><th>Status</th><th>Summary</th><th>Started</th><th>By</th></tr></thead>
+  <tbody>
+  {% for j in jobs %}
+    <tr>
+      <td><a href="/jobs/{{ j.id }}">{{ j.id }}</a></td>
+      <td>{{ j.device_name }}</td>
+      {% if not client %}<td>{{ j.client.name if j.client else "" }}</td>{% endif %}
+      <td>{{ job_label(j) }}</td>
+      <td>{{ status_badge(j.status, j.kind) }}</td>
+      <td class="small">{{ j.summary }}</td>
+      <td class="small"><time datetime="{{ j.created_at | iso }}"></time></td>
+      <td class="small">{{ j.started_by or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No jobs yet. Run a readiness check or a dry run from a client or device page.</p>
+{% endif %}
+{% endblock %}

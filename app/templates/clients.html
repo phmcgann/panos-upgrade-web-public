@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Clients</h1>
+  <a class="button primary" href="/clients/new">Add client</a>
+</div>
+{% if clients %}
+<table>
+  <thead><tr><th>Client</th><th>Panoramas</th><th>Firewalls</th><th>Last check</th></tr></thead>
+  <tbody>
+  {% for c in clients %}
+    {% set errors = c.devices | selectattr("last_status", "equalto", "error") | list %}
+    {% set checked = c.devices | selectattr("last_status") | list %}
+    <tr>
+      <td><a href="/clients/{{ c.id }}">{{ c.name }}</a></td>
+      <td>{{ c.devices | selectattr("device_type", "equalto", "panorama") | list | length }}</td>
+      <td>{{ c.devices | selectattr("device_type", "equalto", "firewall") | list | length }}</td>
+      <td>
+        {% if errors %}<span class="badge error">{{ errors | length }} unreachable</span>
+        {% elif checked %}<span class="badge ok">All checked OK</span>
+        {% else %}<span class="muted">Not checked</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No clients yet. Add a client, then add its Panoramas and firewalls.</p>
+{% endif %}
+{% endblock %}

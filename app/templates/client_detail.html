@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_job_status.html" import readiness_badge %}
+{% block title %}{{ client.name }} · PAN-OS Upgrade Web{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ client.name }}</h1>
+    {% if client.notes %}<p class="muted">{{ client.notes }}</p>{% endif %}
+    <p class="muted">
+      Default credentials:
+      {% if client.default_username and client.default_password_enc %}{{ client.default_username }} (saved)
+      {% else %}none{% endif %}
+    </p>
+  </div>
+  <div class="buttons">
+    <a class="button" href="/clients/{{ client.id }}/edit">Edit client</a>
+    <a class="button" href="/clients/{{ client.id }}/devices/new?device_type=panorama">Add Panorama</a>
+    <a class="button primary" href="/clients/{{ client.id }}/devices/new">Add firewall</a>
+    <button class="button" data-test-all>Test all</button>
+    <a class="button" href="/jobs?client_id={{ client.id }}">Jobs</a>
+  </div>
+</div>
+
+{% if client.devices %}
+<form method="post" action="/clients/{{ client.id }}/readiness" class="toolbar">
+  <strong>Readiness checks</strong>
+  <input name="target_version" placeholder="Target version (optional)" aria-label="Target PAN-OS version"
+         list="client-versions" autocomplete="off">
+  <button>Check all devices</button>
+  <span class="hint">Read-only. Checks each Panorama and firewall and saves a snapshot of its state.</span>
+</form>
+{% if client.devices | rejectattr("is_panorama") | list %}
+<form method="post" action="/clients/{{ client.id }}/dry-run" class="toolbar">
+  <strong>Dry run</strong>
+  <input name="target_version" required placeholder="Target version, e.g. 11.1.6-h3" aria-label="Target PAN-OS version"
+         list="client-versions" autocomplete="off">
+  <button>Dry run all firewalls</button>
+  <span class="hint">Readiness checks, image download and config backup on every firewall. No install or reboot. Upgrade each firewall from its page once its dry run passes.</span>
+</form>
+{% endif %}
+{% endif %}
+
+{% if client_versions %}
+{# Suggestions from the devices' software lists (read on each device's page) #}
+<datalist id="client-versions">
+  {% for version, label in client_versions %}<option value="{{ version }}" label="{{ label }}"></option>{% endfor %}
+</datalist>
+{% endif %}
+
+{% if client.devices %}
+<table class="devices">
+  <thead>
+    <tr><th>Name</th><th>Type</th><th>Reached at</th><th>Model</th><th>PAN-OS</th><th>HA</th><th>Connection</th><th>Readiness</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for d in client.devices %}
+    <tr data-device-id="{{ d.id }}">
+      <td><a href="/devices/{{ d.id }}">{{ d.name }}</a>{% if d.serial %}<div class="muted small">{{ d.serial }}</div>{% endif %}</td>
+      <td>{{ "Panorama" if d.is_panorama else "Firewall" }}</td>
+      <td>
+        {% if d.connection_mode == "via_panorama" %}via {{ d.panorama.name if d.panorama else "?" }}
+        {% else %}{{ d.hostname }}{% if d.port != 443 %}:{{ d.port }}{% endif %}{% endif %}
+      </td>
+      <td data-field="model">{{ d.model or "" }}</td>
+      <td data-field="sw_version">{{ d.sw_version or "" }}</td>
+      <td data-field="ha_state">{{ d.ha_state or "" }}</td>
+      <td data-field="status">
+        {% if d.last_status == "ok" %}<span class="badge ok" title="{{ d.last_message }}">OK</span>
+        {% elif d.last_status == "error" %}<span class="badge error">Failed</span> <span class="small">{{ d.last_message }}</span>
+        {% else %}<span class="muted">Not checked</span>{% endif %}
+      </td>
+      <td>{{ readiness_badge(d.readiness_status, d.readiness_job_id) }}</td>
+      <td class="row-actions">
+        <button class="small" data-test-device="{{ d.id }}">Test connection</button>
+        <form method="post" action="/devices/{{ d.id }}/readiness" class="inline">
+          <button class="small">Readiness check</button>
+        </form>
+        {% if d.is_panorama %}
+        <form method="post" action="/devices/{{ d.id }}/discover" class="inline">
+          <button class="small" title="Add the firewalls this Panorama manages">Import firewalls</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No devices yet. Add a Panorama (you can then import its firewalls) or a standalone firewall.</p>
+{% endif %}
+{% endblock %}

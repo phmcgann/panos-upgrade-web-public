@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set dtype = device.device_type if device else default_type %}
+{% block content %}
+<p><a href="/clients/{{ client.id }}">← {{ client.name }}</a></p>
+<h1>{% if device %}Edit {{ device.name }}{% else %}Add {{ "Panorama" if dtype == "panorama" else "firewall" }}{% endif %}</h1>
+<form method="post" action="{{ '/devices/%d/edit' % device.id if device else '/clients/%d/devices' % client.id }}"
+      class="card" data-device-form>
+  <label>Name <input name="name" value="{{ device.name if device else '' }}" required></label>
+  <label>Type
+    <select name="device_type" data-device-type>
+      <option value="firewall" {{ "selected" if dtype == "firewall" }}>Firewall</option>
+      <option value="panorama" {{ "selected" if dtype == "panorama" }}>Panorama</option>
+    </select>
+  </label>
+
+  <fieldset data-firewall-only>
+    <legend>How to reach it</legend>
+    <label class="check"><input type="radio" name="connection_mode" value="direct"
+      {{ "checked" if not device or device.connection_mode == "direct" }}> Directly at its management address</label>
+    <label class="check"><input type="radio" name="connection_mode" value="via_panorama"
+      {{ "checked" if device and device.connection_mode == "via_panorama" }} {{ "disabled" if not panoramas }}>
+      Through the Panorama that manages it{% if not panoramas %} (add a Panorama first){% endif %}</label>
+    <label>Managed by Panorama
+      <select name="panorama_id">
+        <option value="">None</option>
+        {% for p in panoramas %}<option value="{{ p.id }}" {{ "selected" if device and device.panorama_id == p.id }}>{{ p.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </fieldset>
+
+  <div class="row">
+    <label class="grow">Management address (IP or hostname)
+      <input name="hostname" value="{{ device.hostname or '' if device else '' }}" placeholder="203.0.113.10">
+    </label>
+    <label class="port">Port <input name="port" type="number" min="1" max="65535" value="{{ device.port if device else 443 }}"></label>
+  </div>
+  <label>Serial number <input name="serial" value="{{ device.serial or '' if device else '' }}"
+    placeholder="Filled in by a connection test; needed to connect through Panorama"></label>
+  <label data-firewall-only>HA peer address (optional)
+    <input name="ha_peer_hostname" value="{{ device.ha_peer_hostname or '' if device else '' }}"
+           placeholder="Only if the peer's own management IP is not reachable, e.g. behind NAT">
+  </label>
+
+  <fieldset>
+    <legend>Credentials</legend>
+    <p class="hint">Leave blank to use the client's default credentials{% if client.default_username %} ({{ client.default_username }}){% endif %}.
+      Firewalls reached through Panorama use the Panorama's credentials.</p>
+    <label>Username <input name="username" value="{{ device.username or '' if device else '' }}" autocomplete="off"></label>
+    <label>Password <input name="password" type="password" autocomplete="new-password"
+      placeholder="{{ 'Saved. Leave blank to keep it.' if device and device.password_enc else '' }}"></label>
+    {% if device and device.password_enc %}
+    <label class="check"><input type="checkbox" name="clear_password" value="true"> Remove the saved password</label>
+    {% endif %}
+  </fieldset>
+
+  <label>Notes <textarea name="notes" rows="2">{{ device.notes if device else '' }}</textarea></label>
+  <div class="actions">
+    <button class="primary">Save</button>
+    <a href="/clients/{{ client.id }}">Cancel</a>
+  </div>
+</form>
+{% if device %}
+<form method="post" action="/devices/{{ device.id }}/delete" class="danger-zone" data-confirm="Delete {{ device.name }}?">
+  <button class="danger">Delete device</button>
+</form>
+{% endif %}
+{% endblock %}

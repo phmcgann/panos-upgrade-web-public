@@ -1,0 +1,105 @@
+/* Brand tokens for the demo: Harborlight Consulting, a fictional firm.
+
+   This is the one stylesheet to replace when the brand changes: every colour,
+   font and corner the demo uses is a token below. The app tokens are the real
+   tool's own (app/static/style.css); the rest are for the pieces only the demo
+   has. Nothing else in the demo sets a colour or a font. The Manrope files
+   are in fonts/, declared in style.css. */
+
+:root {
+  /* Surfaces and text */
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --text: #0f1b2d;
+  --muted: #5e6b80;
+  --border: #e1e7ef;
+
+  /* The accent that carries action: links, primary buttons */
+  --accent: #1f4e8c;
+  --accent-text: #ffffff;
+  /* Beacon Gold: decoration only, it can't carry text on white */
+  --brand: #c9a227;
+
+  /* Status */
+  --ok-bg: #e2f1e8;
+  --ok-text: #1e7b4f;
+  --warn-bg: #fdf3dc;
+  --warn-text: #8a5a00;
+  --error-bg: #fbe7e6;
+  --error-text: #a3261d;
+  --info-bg: #e8eef7;
+
+  /* Type and shape */
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 8px;
+  --radius-small: 6px;
+
+  /* The console: dark in both colour schemes */
+  --console-bg: #081120;
+  --console-text: #e9eef5;
+  --console-muted: #8d9ab0;
+  --console-line: #203351;
+  --console-accent: #e2c35a;
+  --console-accent-2: #c9a227;
+
+  /* The strip across the top that marks the page as a demo */
+  --demo-bg: #0b2545;
+  --demo-text: #e9eef5;
+  --demo-tag-bg: #c9a227;
+  --demo-tag-text: #0b2545;
+  /* Notes that only the demo shows, such as a planted problem */
+  --demo-note-bg: #fdf3dc;
+  --demo-note-border: #e5c877;
+  --demo-note-text: #5c3d00;
+
+  /* The report: always on white paper, whatever the colour scheme */
+  --report-font: var(--font-body);
+  --report-paper: #ffffff;
+  --report-ink: #0f1b2d;
+  --report-ink-2: #44536a;
+  --report-muted: #5e6b80;
+  --report-line: #e1e7ef;
+  --report-divider: #ebeff5;
+  /* Rules and bands, and the accent dark enough for small text */
+  --report-accent: #c9a227;
+  --report-accent-text: #1f4e8c;
+  --report-good: #1e7b4f;
+  --report-good-soft: #e2f1e8;
+  --report-warn: #8a5a12;
+  --report-warn-soft: #f6e8d2;
+  --report-bad: #b42e2e;
+  --report-bad-soft: #fbeaea;
+  --report-neutral: #44536a;
+  --report-neutral-soft: #ebeff5;
+  /* Timeline segments, first stage to last */
+  --report-stage-1: #0b2545;
+  --report-stage-2: #1f4e8c;
+  --report-stage-3: #c9a227;
+  --report-stage-4: #e6d48f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a1424;
+    --surface: #101d31;
+    --text: #e9eef5;
+    --muted: #8d9ab0;
+    --border: #203351;
+    --accent: #e2c35a;
+    --accent-text: #0a1424;
+    --brand: #d4b24c;
+    --ok-bg: #12352a;
+    --ok-text: #4cc38a;
+    --warn-bg: #3d2f12;
+    --warn-text: #f1c86b;
+    --error-bg: #46201d;
+    --error-text: #f4a49d;
+    --info-bg: #15243b;
+    --demo-bg: #060d19;
+    --demo-note-bg: #3d2f12;
+    --demo-note-border: #6b5320;
+    --demo-note-text: #f1c86b;
+  }
+}

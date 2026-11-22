@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ "Edit " ~ client.name if client else "Add client" }}</h1>
+<form method="post" action="{{ '/clients/%d/edit' % client.id if client else '/clients' }}" class="card">
+  <label>Client name <input name="name" value="{{ client.name if client else '' }}" required></label>
+  <label>Notes <textarea name="notes" rows="3">{{ client.notes if client else '' }}</textarea></label>
+  <fieldset>
+    <legend>Default credentials</legend>
+    <p class="hint">Used for any device of this client that has no credentials of its own. The password is stored encrypted.</p>
+    <label>Username <input name="default_username" value="{{ client.default_username or '' if client else '' }}" autocomplete="off"></label>
+    <label>Password
+      <input name="default_password" type="password" autocomplete="new-password"
+             placeholder="{{ 'Saved. Leave blank to keep it.' if client and client.default_password_enc else '' }}">
+    </label>
+    {% if client and client.default_password_enc %}
+    <label class="check"><input type="checkbox" name="clear_password" value="true"> Remove the saved password</label>
+    {% endif %}
+  </fieldset>
+  <div class="actions">
+    <button class="primary">Save</button>
+    <a href="{{ '/clients/%d' % client.id if client else '/' }}">Cancel</a>
+  </div>
+</form>
+{% if client %}
+<form method="post" action="/clients/{{ client.id }}/delete" class="danger-zone"
+      data-confirm="Delete {{ client.name }} and all of its devices?">
+  <button class="danger">Delete client</button>
+</form>
+{% endif %}
+{% endblock %}

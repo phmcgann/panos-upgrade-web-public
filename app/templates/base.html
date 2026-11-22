@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PAN-OS Upgrade Web{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='brand/icon.svg') }}?v={{ STATIC_VERSION }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v={{ STATIC_VERSION }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <picture>
+        <source srcset="{{ url_for('static', path='brand/lockup-on-dark.svg') }}?v={{ STATIC_VERSION }}" media="(prefers-color-scheme: dark)">
+        <img src="{{ url_for('static', path='brand/lockup.svg') }}?v={{ STATIC_VERSION }}" alt="{{ BRAND_COMPANY }}">
+      </picture>
+      <span>PAN-OS Upgrade Web</span>
+    </a>
+    {% if user %}
+    <nav>
+      <a href="/">Clients</a>
+      <a href="/jobs">Jobs</a>
+      <a href="/backups">Backups</a>
+      {% if user.is_admin %}<a href="/users">Users</a>
+      <a href="/activity">Activity</a>{% endif %}
+      <a href="/api/docs">API</a>
+      <a href="/account" title="Your account">{{ user.display_name }}</a>
+      <form method="post" action="/logout" class="inline"><button class="link">Log out</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% for f in flashes %}<div class="flash flash-{{ f.kind }}">{{ f.message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', path='app.js') }}?v={{ STATIC_VERSION }}"></script>
+</body>
+</html>

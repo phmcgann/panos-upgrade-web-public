@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Activity · PAN-OS Upgrade Web{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Activity{% if username %}: {{ username }}{% endif %}</h1>
+    <p class="muted">Logins, user changes, client and device changes, jobs started and backups, newest first (the last 500).
+      {% if username %}<a href="/activity">Show everyone</a>{% endif %}</p>
+  </div>
+</div>
+{% if events %}
+<table>
+  <thead><tr><th>When</th><th>User</th><th>What</th><th>On</th><th>Details</th><th>From</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td class="small"><time datetime="{{ e.at | iso }}"></time></td>
+      <td>{% if e.username %}<a href="/activity?username={{ e.username | urlencode }}">{{ e.username }}</a>{% else %}<span class="muted">system</span>{% endif %}</td>
+      <td>{{ labels.get(e.action, e.action) }}</td>
+      <td>{{ e.target }}</td>
+      <td class="small">{{ e.detail }}</td>
+      <td class="small muted">{{ e.address or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Nothing recorded yet.</p>
+{% endif %}
+{% endblock %}

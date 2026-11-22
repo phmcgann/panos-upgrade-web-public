@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% from "_job_status.html" import status_badge, outcome_badge, readiness_badge, compare_badge, job_label %}
+{% macro checks_table(checks) %}
+  <table>
+    <thead><tr><th>Check</th><th>Type</th><th>Result</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for c in checks %}
+      <tr>
+        <td>{{ c.label }}</td>
+        <td class="muted">{{ "Blocker" if c.severity == "blocker" else "Warning" }}</td>
+        <td>{{ outcome_badge(c.outcome) }}</td>
+        <td class="small">{{ c.reason }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endmacro %}
+{% macro counts_row(counts) %}
+  <div class="stats">
+    <div><strong>{{ counts.pass }}</strong><span>passed</span></div>
+    <div><strong>{{ counts.fail }}</strong><span>failed</span></div>
+    <div><strong>{{ counts.warn }}</strong><span>warnings</span></div>
+    <div><strong>{{ counts.error }}</strong><span>errors</span></div>
+    <div><strong>{{ counts.skipped }}</strong><span>skipped</span></div>
+  </div>
+{% endmacro %}
+{% macro snapshot_list(r) %}
+  {% if r.snapshot_areas or r.snapshot_errors %}
+  <ul class="snapshot-list">
+    {% for area, label in SNAPSHOT_AREAS.items() %}
+      {% if area in r.snapshot_areas %}<li>{{ label }}: {{ r.snapshot_areas[area] }}{% if r.snapshot_areas[area] is number %} entries{% endif %}</li>
+      {% elif area in r.snapshot_errors %}<li class="muted">{{ label }}: not captured ({{ r.snapshot_errors[area] }})</li>{% endif %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+{% endmacro %}
+{% block title %}{{ job_label(job) }}: {{ job.device_name }} · PAN-OS Upgrade Web{% endblock %}
+{% block content %}
+<p>
+  {% if job.client %}<a href="/clients/{{ job.client_id }}">← {{ job.client.name }}</a> ·{% endif %}
+  <a href="/jobs{{ '?client_id=%d' % job.client_id if job.client_id }}">All jobs</a>
+</p>
+<div class="page-head">
+  <div>
+    <h1>{{ job_label(job) }}: {% if job.device_id %}<a href="/devices/{{ job.device_id }}">{{ job.device_name }}</a>{% else %}{{ job.device_name }}{% endif %}</h1>
+    <p class="muted">
+      Started <time datetime="{{ job.created_at | iso }}"></time>{% if job.started_by %} by {{ job.started_by }}{% endif %}
+      {% if job.kind == "readiness" and job.options.target_version %} · target version {{ job.options.target_version }}{% endif %}
+      {% if job.kind == "upgrade" and job.result and job.result.from_version %} · from PAN-OS {{ job.result.from_version }}{% if job.result.to_version %} to {{ job.result.to_version }}{% endif %}{% endif %}
+    </p>
+  </div>
+  <div class="buttons">
+    <span data-job-status>{{ status_badge(job.status, job.kind) }}</span>
+    <a class="button primary" href="/jobs/{{ job.id }}/report.pdf" data-when-done {{ "hidden" if job.is_active }}>Download PDF report</a>
+    <a class="button" href="/jobs/{{ job.id }}/report.json" data-when-done {{ "hidden" if job.is_active }}
+       title="Everything the job recorded, including snapshots and the console log">JSON data</a>
+  </div>
+</div>
+<p class="summary" data-job-summary>{{ job.summary }}</p>
+{% if progress_view %}{% set o = progress_view.overall %}
+<div class="overall {{ o.state }}" data-overall>
+  <div class="overall-head">
+    <span data-overall-text>{{ o.text }}</span>
+    <strong data-overall-percent>{{ o.percent }}%</strong>
+  </div>
+  <div class="overall-bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100"
+       aria-valuenow="{{ o.percent }}"><span data-overall-fill style="width: {{ o.percent }}%"></span></div>
+  <div class="overall-stages small muted" aria-hidden="true">
+    {% for st in progress_view.stages %}<span style="width: {{ st.width }}%" title="{{ st.label }}">{{ st.label if st.width >= 12 else st.short }}</span>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if upgrade_next %}
+<div class="card retry">
+  {% set version = job.options.target_version %}
+  <h3>Upgrade to {{ version }}</h3>
+  {% if upgrade_next.problems %}
+  <p class="hint">Can't upgrade from here: {{ upgrade_next.problems | join(" ") }}</p>
+  {% else %}
+  <form method="post" action="/devices/{{ job.device_id }}/upgrade"
+        data-confirm="Upgrade {{ job.device_name }} to {{ version }} now? It will reboot.">
+    <input type="hidden" name="mode" value="upgrade">
+    <input type="hidden" name="target_version" value="{{ version }}">
+    <p class="hint">
+      This dry run unlocked the upgrade. It runs the readiness checks again, installs {{ version }} and
+      <strong>reboots {{ job.device_name }}</strong>{% if job.device.ha_state and job.device.ha_state != "disabled" %}
+      and its HA peer, one at a time{% endif %}, then compares the device with its state from before.
+      {% if job.device.is_panorama %}Its firewalls keep passing traffic, but can't be managed through it while
+      it reboots.{% endif %}
+    </p>
+    {% for w in upgrade_next.warnings %}<p class="hint">{{ w }}</p>{% endfor %}
+    <div class="row">
+      <label class="grow">Type <strong>{{ job.device_name }}</strong> to confirm
+        <input name="confirm_name" required autocomplete="off">
+      </label>
+    </div>
+    <button class="danger">Upgrade and reboot</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if retry %}
+<div class="card retry">
+  <h3>Try again</h3>
+  {% set version = job.options.target_version %}
+  {% if retry.problems %}
+  <p class="hint">Can't retry from here yet: {{ retry.problems | join(" ") }}</p>
+  {% elif retry.dry_run %}
+  <form method="post" action="/devices/{{ job.device_id }}/upgrade">
+    <input type="hidden" name="mode" value="dry_run">
+    <input type="hidden" name="target_version" value="{{ version }}">
+    <input type="hidden" name="retry_of" value="{{ job.id }}">
+    <p class="hint">Runs the dry run of {{ version }} on {{ job.device_name }} again. Nothing is installed or rebooted.</p>
+    <button class="primary">Retry dry run</button>
+  </form>
+  {% else %}
+  <form method="post" action="/devices/{{ job.device_id }}/upgrade"
+        data-confirm="{{ 'Run the post-upgrade checks on %s?' % job.device_name if retry.post_checks_only else 'Retry the upgrade of %s? It will reboot.' % job.device_name }}">
+    <input type="hidden" name="mode" value="upgrade">
+    <input type="hidden" name="target_version" value="{{ version }}">
+    <input type="hidden" name="retry_of" value="{{ job.id }}">
+    <p class="hint">
+      {% if retry.post_checks_only %}
+      {{ job.device_name }} already runs {{ version }}, so this skips the install and reboot. It checks the device
+      and compares it with the snapshot this job took before the upgrade.
+      {% else %}
+      Runs the upgrade to {{ version }} again: readiness checks, install, and a <strong>reboot</strong>.
+      {% if job.result and job.result.before_snapshot_id %}If {{ job.device_name }} turns out to run {{ version }} already,
+      it skips the install and reboot and only runs the post-upgrade checks.{% endif %}
+      {% endif %}
+    </p>
+    <div class="row">
+      <label class="grow">Type <strong>{{ job.device_name }}</strong> to confirm
+        <input name="confirm_name" required autocomplete="off">
+      </label>
+    </div>
+    <button class="{{ 'primary' if retry.post_checks_only else 'danger' }}">
+      {{ "Run post-upgrade checks" if retry.post_checks_only else "Retry upgrade and reboot" }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div id="results" data-when-done {{ "hidden" if job.is_active }}>
+{% if job.result and job.kind == "readiness" %}
+  {% set r = job.result %}
+  {{ counts_row(r.counts) }}
+  {{ checks_table(r.checks) }}
+  {% if r.snapshot_areas or r.snapshot_errors %}
+  <h2>State snapshot</h2>
+  <p class="hint">Saved so it can be compared with the device's state after the upgrade.</p>
+  {{ snapshot_list(r) }}
+  {% endif %}
+{% elif job.result and job.kind == "upgrade" %}
+  {% set r = job.result %}
+
+  {% if r.comparison %}
+  <h2>Before and after the upgrade:
+    <span class="badge {{ 'error' if r.comparison.verdict == 'fail' else 'ok' }}">{{ "FAIL" if r.comparison.verdict == "fail" else "PASS" }}</span>
+  </h2>
+  <p class="hint">Snapshots from before the install and after the reboot, compared area by area.
+    Missing routes, peers, tunnels or interfaces that went down count as failures.</p>
+  <table>
+    <thead><tr><th>Area</th><th>Result</th><th>Summary</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for a in r.comparison.areas %}
+      <tr>
+        <td>{{ a.label }}</td>
+        <td>{{ compare_badge(a.status) }}</td>
+        <td class="small">{{ a.summary }}</td>
+        <td class="small">
+          {% for key, title in [("missing", "Missing"), ("degraded", "No longer healthy"), ("changed", "Changed"), ("added", "New")] %}
+            {% if a[key] %}<details><summary>{{ title }} ({{ a[key] | length }}{{ "+" if a[key] | length >= 25 }})</summary>
+              <ul class="snapshot-list">{% for item in a[key] %}<li>{{ item }}</li>{% endfor %}</ul></details>{% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if r.upgrade %}
+  <h2>pan-os-upgrade</h2>
+  {% if r.upgrade.devices %}
+  <ul class="snapshot-list">
+    {% for name, o in r.upgrade.devices.items() %}
+      <li>{{ name }}: <span class="badge {{ 'ok' if o.ok else 'error' }}">{{ "OK" if o.ok else "Stopped" }}</span> {{ o.detail }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if r.upgrade.error %}<p class="small">{{ r.upgrade.error }}</p>{% endif %}
+  {% endif %}
+
+  {% if r.files %}
+  <h2>Files from pan-os-upgrade</h2>
+  <p class="hint">Its own readiness reports, snapshots, configuration backups and log. Configuration backups hold sensitive settings; keep them safe.</p>
+  <ul class="snapshot-list">
+    {% for f in r.files %}<li><a href="/jobs/{{ job.id }}/files/{{ f }}">{{ f }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if r.readiness %}
+  <h2>Readiness checks before starting: {{ readiness_badge(r.readiness.verdict, job.id) }}</h2>
+  {{ counts_row(r.readiness.counts) }}
+  <details {{ "open" if r.readiness.verdict == "not_ready" }}>
+    <summary>All checks</summary>
+    {{ checks_table(r.readiness.checks) }}
+  </details>
+  {% if r.snapshot_areas or r.snapshot_errors %}
+  <details>
+    <summary>Snapshot taken before the upgrade</summary>
+    {{ snapshot_list(r) }}
+  </details>
+  {% endif %}
+  {% endif %}
+{% endif %}
+</div>
+
+<h2>Console</h2>
+<div class="console-wrap">
+<pre class="console" data-job-log data-job-id="{{ job.id }}" data-active="{{ 'true' if job.is_active else 'false' }}">{{ job.log }}</pre>
+<div class="console-live" data-job-live hidden aria-live="polite">
+  <span class="spinner" aria-hidden="true"></span>
+  <span data-live-text></span>
+  <span class="live-bar" aria-hidden="true"><span data-live-fill></span></span>
+  <span data-live-percent></span>
+  <span class="live-elapsed" data-live-elapsed></span>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+# The public demo, as a stack of its own. Run it from this folder:
+#
+#   docker compose up -d --build                      # on this machine only, http://localhost:8090
+#   docker compose --profile tunnel up -d --build     # and on the internet, through Cloudflare Tunnel
+#
+# It is separate from the real tool on purpose: its own project name, its own
+# network, no env_file, and no volume except the one its two containers share
+# for the list of PAN-OS releases. Keep it that way. See README.md.
+name: panos-upgrade-demo
+
+services:
+  demo:
+    build: .
+    image: panos-upgrade-demo:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /data:uid=1000,gid=1000
+      - /config:uid=1000,gid=1000
+    environment:
+      # Other sites allowed to show the demo inside a frame, for example https://www.example.com
+      FRAME_SITES: ${FRAME_SITES:-}
+    ports:
+      # Only this machine can reach it directly. The internet reaches it through the tunnel.
+      - "127.0.0.1:${DEMO_PORT:-8090}:8080"
+    volumes:
+      # The refreshed list of PAN-OS releases, read-only here
+      - live:/srv/live:ro
+    # Started after the refresher, so the volume belongs to the user that writes to it
+    depends_on: [versions]
+    networks: [demo]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/index.html"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Keeps the list of real PAN-OS releases fresh. Once a day it reads a public
+  # list and rewrites one small file for the web server. It is the only part of
+  # the demo that makes a request, and it never talks to a device. If it stops or
+  # fails, the demo carries on with the last list it has.
+  versions:
+    build: ./tools
+    image: panos-upgrade-demo-versions:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      REFRESH_HOURS: ${REFRESH_HOURS:-24}
+    volumes:
+      - live:/out
+    networks: [demo]
+
+  # Publishes the demo without opening a port on the router: cloudflared dials
+  # out to Cloudflare, and visitors come in through that connection.
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.1
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    depends_on: [demo]
+    command: tunnel --no-autoupdate run
+    environment:
+      # From demo/.env (see README.md). Not marked as required here, because Compose
+      # would then refuse to start the demo on its own without a token.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    networks: [demo]
+
+networks:
+  demo:
+
+volumes:
+  live:

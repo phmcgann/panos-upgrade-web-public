@@ -1,0 +1,22 @@
+# Serves the demo's static files and nothing else.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+	file_server
+
+	header {
+		# The page may load its own files only, and may not open a connection to anything
+		Content-Security-Policy "default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' {$FRAME_SITES}"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		# Small files that change together: always revalidate, so an update shows at once
+		Cache-Control "no-cache"
+		-Server
+	}
+}

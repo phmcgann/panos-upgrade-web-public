@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_job_status.html" import status_badge, readiness_badge, job_label %}
+{% from "_versions.html" import version_picker %}
+{% block title %}{{ device.name }} · PAN-OS Upgrade Web{% endblock %}
+{% block content %}
+<p><a href="/clients/{{ client.id }}">← {{ client.name }}</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ device.name }}</h1>
+    <p class="muted">
+      {{ "Panorama" if device.is_panorama else "Firewall" }}
+      {% if device.connection_mode == "via_panorama" %}· reached through {{ device.panorama.name if device.panorama else "?" }}
+      {% else %}· {{ device.hostname }}{% endif %}
+    </p>
+  </div>
+  <div class="buttons">
+    <a class="button" href="/devices/{{ device.id }}/edit">Edit device</a>
+  </div>
+</div>
+
+<dl class="facts">
+  <div><dt>Model</dt><dd>{{ device.model or "?" }}</dd></div>
+  <div><dt>PAN-OS</dt><dd>{{ device.sw_version or "?" }}</dd></div>
+  <div><dt>Serial</dt><dd>{{ device.serial or "?" }}</dd></div>
+  <div><dt>HA</dt><dd>{{ device.ha_state or "?" }}</dd></div>
+  <div><dt>Connection</dt><dd>{% if device.last_status == "ok" %}OK{% elif device.last_status %}Failed{% else %}Not tested{% endif %}</dd></div>
+  <div><dt>Readiness</dt><dd>{{ readiness_badge(device.readiness_status, device.readiness_job_id) }}</dd></div>
+</dl>
+
+<form method="post" action="/devices/{{ device.id }}/readiness" class="card run-form">
+  <h2>Run readiness checks</h2>
+  {% if device.is_panorama %}
+  <p class="hint">Checks pending changes, jobs, licenses, disk space, HA, NTP, resources, and that managed firewalls and log collectors are connected and in sync. Saves a snapshot of managed firewalls and licenses. Read-only: nothing on Panorama changes.</p>
+  {% else %}
+  <p class="hint">Runs the Upgrade Assurance checks and saves a snapshot of interfaces, routes, ARP, sessions, tunnels and licenses. Read-only: nothing on the firewall changes.</p>
+  {% endif %}
+  <div class="row">
+    <label class="grow">Target PAN-OS version (optional{{ ", checked against the versions of managed firewalls" if device.is_panorama else ", used to size the free disk space check" }})
+      {{ version_picker(device, version_groups) }}
+    </label>
+  </div>
+  <button class="primary">Run readiness checks</button>
+</form>
+
+<div class="card run-form">
+  <h2>Upgrade PAN-OS</h2>
+  {% if active_job %}
+  <p class="hint">Job <a href="/jobs/{{ active_job.id }}">#{{ active_job.id }}</a> is running on this device. Start the next one when it finishes.</p>
+  {% else %}
+  <p class="hint">
+    Every run starts with the readiness checks and a snapshot, and stops if a blocker fails.
+    A <strong>dry run</strong> then has pan-os-upgrade download the image{% if not device.is_panorama %} and run its own checks{% endif %},
+    and back up the configuration. It does not install or reboot.
+    {% if device.ha_state and device.ha_state != "disabled" %}This device is in an HA pair, so its peer is included, passive member first.{% endif %}
+  </p>
+  <form method="post" action="/devices/{{ device.id }}/upgrade">
+    <input type="hidden" name="mode" value="dry_run">
+    <div class="row">
+      <label class="grow">Target PAN-OS version
+        {{ version_picker(device, version_groups, required=true) }}
+      </label>
+    </div>
+    <button class="primary">Start dry run</button>
+  </form>
+
+  <h3>Upgrade</h3>
+  {% if unlocked_versions %}
+  <p class="hint">
+    Installs the image and <strong>reboots {{ device.name }}</strong>{% if device.ha_state and device.ha_state != "disabled" %} and its HA peer, one at a time{% endif %}.
+    Afterwards the app checks the version, takes a new snapshot, and compares it with the one from before.
+    Unlocked by a passed dry run of: {{ unlocked_versions | join(", ") }}.
+  </p>
+  <form method="post" action="/devices/{{ device.id }}/upgrade"
+        data-confirm="Upgrade {{ device.name }} now? It will reboot.">
+    <input type="hidden" name="mode" value="upgrade">
+    <div class="row">
+      <label>Version
+        <select name="target_version">
+          {% for v in unlocked_versions %}<option>{{ v }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="grow">Type <strong>{{ device.name }}</strong> to confirm
+        <input name="confirm_name" required autocomplete="off">
+      </label>
+    </div>
+    <button class="danger">Upgrade and reboot</button>
+  </form>
+  {% else %}
+  <p class="hint">Unlocks once a dry run of the version passes (valid for 7 days).</p>
+  {% endif %}
+  {% endif %}
+</div>
+
+<h2>History</h2>
+{% if jobs %}
+<table>
+  <thead><tr><th>#</th><th>Job</th><th>Status</th><th>Summary</th><th>Started</th><th>By</th></tr></thead>
+  <tbody>
+  {% for j in jobs %}
+    <tr>
+      <td><a href="/jobs/{{ j.id }}">{{ j.id }}</a></td>
+      <td>{{ job_label(j) }}</td>
+      <td>{{ status_badge(j.status, j.kind) }}</td>
+      <td class="small">{{ j.summary }}</td>
+      <td class="small"><time datetime="{{ j.created_at | iso }}"></time></td>
+      <td class="small">{{ j.started_by or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No checks run yet.</p>
+{% endif %}
+
+{% if snapshots %}
+<h2>Snapshots</h2>
+<table>
+  <thead><tr><th>Taken</th><th>PAN-OS</th><th>Areas</th><th></th></tr></thead>
+  <tbody>
+  {% for s in snapshots %}
+    <tr>
+      <td class="small"><time datetime="{{ s.taken_at | iso }}"></time></td>
+      <td>{{ s.sw_version or "" }}</td>
+      <td class="small">{{ s.data | length }} captured{% if s.errors %}, {{ s.errors | length }} unavailable{% endif %}</td>
+      <td>{% if s.job_id %}<a href="/jobs/{{ s.job_id }}">View job</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

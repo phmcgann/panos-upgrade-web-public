@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive demo of PAN-OS Upgrade Web: run readiness checks, a dry run and an upgrade against fictional firewalls, entirely in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <!-- The page may load its own files only, and may not open a connection to anything -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>PAN-OS Upgrade Web demo</title>
+  <!-- style.css is the real tool's stylesheet (a copy of app/static/style.css, kept in step by a test).
+       demo.css adds the demo-only pieces. theme.css holds the brand tokens and is the file to replace. -->
+  <link rel="icon" type="image/svg+xml" href="brand/icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <p><span class="demo-tag">Demo</span> Fictional clients and devices. Nothing on this page connects to a real device.
+      <a href="#/about">About this demo</a></p>
+    <div class="demo-controls" data-demo-controls></div>
+  </div>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <picture>
+        <source srcset="brand/lockup-on-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="brand/lockup.svg" alt="Harborlight Consulting">
+      </picture>
+      <span data-product>PAN-OS Upgrade Web</span>
+    </a>
+    <nav data-nav hidden>
+      <a href="#/">Clients</a>
+      <a href="#/jobs">Jobs</a>
+      <a href="#/about">About</a>
+      <span class="muted" title="You are signed in as a made-up engineer">Demo Engineer</span>
+    </nav>
+  </header>
+  <main id="app">
+    <noscript><p class="empty">This demo runs entirely in your browser, so it needs JavaScript turned on.</p></noscript>
+  </main>
+  <aside class="guide" data-guide aria-label="Demo guide" hidden></aside>
+  <script src="brand.js"></script>
+  <!-- Real PAN-OS releases: the copy shipped with the demo, then a newer one if the refresher wrote it -->
+  <script src="versions.js"></script>
+  <script src="live/versions.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/report.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Backups · PAN-OS Upgrade Web{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Backups</h1>
+    <p class="muted">
+      {% if interval > 0 %}A backup is made every {{ interval | round(1) | string | replace(".0", "") }} hours{% else %}Automatic backups are off{% endif %}
+      and the newest {{ keep }} are kept,
+      {% if backup_dir | string == "/backups" %}in the Docker host's backups folder (<code>BACKUP_PATH</code> in <code>.env</code>, <code>./backups</code> by default).
+      {%- else %}in <code>{{ backup_dir }}</code>.{% endif %}
+    </p>
+  </div>
+  <div class="buttons">
+    <form method="post" action="/backups" class="inline"><button class="button primary">Back up now</button></form>
+  </div>
+</div>
+{% if scheduler.last_error %}<div class="flash flash-error">The last automatic backup failed ({{ scheduler.last_error }}).</div>{% endif %}
+<p class="hint">
+  Each backup holds the database (clients, devices, encrypted passwords, job history) and every job's
+  reports and configuration backups. It is encrypted with <code>APP_SECRET_KEY</code>, which is not part
+  of the backup: keep a copy of your <code>.env</code> somewhere safe and separate, such as a password manager.
+  Without it, backups can't be restored.
+</p>
+{% if backups %}
+<table>
+  <thead><tr><th>Backup</th><th>Made</th><th>Size</th><th></th></tr></thead>
+  <tbody>
+  {% for b in backups %}
+    <tr>
+      <td><code>{{ b.name }}</code></td>
+      <td class="small"><time datetime="{{ b.created.replace(tzinfo=None) | iso }}"></time></td>
+      <td class="small">{% if b.size < 1048576 %}{{ (b.size / 1024) | round | int }} KB{% else %}{{ (b.size / 1048576) | round(1) }} MB{% endif %}</td>
+      <td><a href="/backups/{{ b.name }}">Download</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No backups yet.</p>
+{% endif %}
+{% endblock %}

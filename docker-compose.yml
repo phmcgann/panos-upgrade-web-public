@@ -1,0 +1,44 @@
+services:
+  app:
+    build: .
+    image: panos-upgrade-web:latest
+    container_name: panos-upgrade-web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BACKUP_DIR: /backups
+      # The HTTPS proxy runs in its own container; trust its X-Forwarded-* headers.
+      # Safe only because plain HTTP is published on 127.0.0.1 below: don't widen that.
+      FORWARDED_ALLOW_IPS: "*"
+    ports:
+      # Only this host can reach the web UI over plain HTTP. Use the https
+      # profile (see docs/DEPLOY.md) to reach it from other machines.
+      - "127.0.0.1:${APP_PORT:-8080}:8000"
+    volumes:
+      - ./data:/data
+      - ${BACKUP_PATH:-./backups}:/backups
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  https:
+    image: caddy:2.10-alpine
+    container_name: panos-upgrade-web-https
+    restart: unless-stopped
+    profiles: ["https"]
+    depends_on:
+      - app
+    environment:
+      TLS_HOSTNAME: ${TLS_HOSTNAME:-localhost}
+      TLS_CERT: ${TLS_CERT:-internal}
+    ports:
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy-data:/data
+
+volumes:
+  caddy-data:

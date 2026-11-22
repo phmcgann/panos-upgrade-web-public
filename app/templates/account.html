@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Your account · PAN-OS Upgrade Web{% endblock %}
+{% block content %}
+<h1>Your account</h1>
+<p class="muted">{% if user.full_name %}{{ user.full_name }} · {% endif %}{{ user.username }} · {{ "Admin" if user.is_admin else "Engineer" }}</p>
+{% if user.must_change_password %}
+<div class="flash flash-warn">Choose a new password to continue. The one you were given was only for your first login.</div>
+{% endif %}
+<form method="post" action="/account/name" class="card">
+  <h2>Your name</h2>
+  <label>Full name <input name="full_name" value="{{ user.full_name }}" autocomplete="name"></label>
+  <p class="hint">Shown on jobs you start, and as "Prepared for … by …" on their PDF reports.</p>
+  <div class="actions"><button class="primary">Save</button></div>
+</form>
+<form method="post" action="/account/password" class="card">
+  <h2>Change password</h2>
+  <label>Current password <input name="current_password" type="password" autocomplete="current-password" required></label>
+  <label>New password <input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label>
+  <label>New password again <input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label>
+  <p class="hint">At least 12 characters. Changing it logs you out everywhere else.</p>
+  <div class="actions"><button class="primary">Change password</button></div>
+</form>
+{% endblock %}

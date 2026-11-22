@@ -1,0 +1,33 @@
+{%- macro status_badge(status, kind="readiness") -%}
+{%- if kind == "upgrade" -%}
+{%- set labels = {"queued": "Queued", "running": "Running", "passed": "Passed", "warnings": "Warnings",
+                  "failed": "Failed", "error": "Error", "interrupted": "Interrupted"} -%}
+{%- else -%}
+{%- set labels = {"queued": "Queued", "running": "Running", "passed": "Ready", "warnings": "Warnings",
+                  "failed": "Not ready", "error": "Error", "interrupted": "Interrupted"} -%}
+{%- endif -%}
+{%- set kinds = {"passed": "ok", "warnings": "warn", "failed": "error", "error": "error",
+                 "running": "info", "queued": "info", "interrupted": "muted"} -%}
+<span class="badge {{ kinds.get(status, 'muted') }}">{{ labels.get(status, status) }}</span>
+{%- endmacro -%}
+{%- macro readiness_badge(verdict, job_id) -%}
+{%- set labels = {"ready": "Ready", "warnings": "Warnings", "not_ready": "Not ready"} -%}
+{%- set kinds = {"ready": "ok", "warnings": "warn", "not_ready": "error"} -%}
+{%- if verdict -%}<a href="/jobs/{{ job_id }}" class="badge {{ kinds[verdict] }}">{{ labels[verdict] }}</a>
+{%- else -%}<span class="muted">Not checked</span>{%- endif -%}
+{%- endmacro -%}
+{%- macro outcome_badge(outcome) -%}
+{%- set labels = {"pass": "Pass", "fail": "Fail", "warn": "Warning", "error": "Error", "skipped": "Skipped"} -%}
+{%- set kinds = {"pass": "ok", "fail": "error", "warn": "warn", "error": "error", "skipped": "muted"} -%}
+<span class="badge {{ kinds[outcome] }}">{{ labels[outcome] }}</span>
+{%- endmacro -%}
+{%- macro job_label(job) -%}
+{%- if job.kind == "readiness" -%}Readiness check
+{%- elif job.kind == "upgrade" -%}{{ "Dry run" if job.options.dry_run else "Upgrade" }} to {{ job.options.target_version }}
+{%- else -%}{{ job.kind }}{%- endif -%}
+{%- endmacro -%}
+{%- macro compare_badge(status) -%}
+{%- set labels = {"pass": "Pass", "fail": "Fail", "warn": "Warning", "info": "Changed"} -%}
+{%- set kinds = {"pass": "ok", "fail": "error", "warn": "warn", "info": "info"} -%}
+<span class="badge {{ kinds[status] }}">{{ labels[status] }}</span>
+{%- endmacro -%}

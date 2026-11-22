@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Users · PAN-OS Upgrade Web{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Users</h1>
+    <p class="muted">Everyone who can log in. Engineers can do everything except manage users and see the activity log.</p>
+  </div>
+  <div class="buttons"><a class="button primary" href="/users/new">Add user</a></div>
+</div>
+<table>
+  <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+  <tbody>
+  {% for p in people %}
+    <tr>
+      <td>{{ p.full_name }}</td>
+      <td><code>{{ p.username }}</code></td>
+      <td>{{ "Admin" if p.is_admin else "Engineer" }}</td>
+      <td>{% if not p.active %}<span class="badge">Deactivated</span>{% elif p.must_change_password %}<span class="muted small">Hasn't set a password yet</span>{% else %}Active{% endif %}</td>
+      <td class="small">{% if p.last_login_at %}<time datetime="{{ p.last_login_at | iso }}"></time>{% else %}<span class="muted">Never</span>{% endif %}</td>
+      <td><a href="/users/{{ p.id }}/edit">Edit</a> · <a href="/activity?username={{ p.username | urlencode }}">Activity</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
