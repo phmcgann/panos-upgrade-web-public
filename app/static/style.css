@@ -1,54 +1,54 @@
-/* The brand: Harborlight Consulting, a fictional firm. Harbor Navy, Beacon Gold and
-   Channel Green on a cool slate scale, set in Manrope (SIL Open Font License).
-   To rebrand, change the tokens below, the files in fonts/ and brand/, and the
-   report's pack in app/brand/. */
-@font-face { font-family: "Manrope"; font-weight: 400; font-display: swap; src: url("fonts/Manrope-400.woff2") format("woff2"); }
-@font-face { font-family: "Manrope"; font-weight: 500; font-display: swap; src: url("fonts/Manrope-500.woff2") format("woff2"); }
-@font-face { font-family: "Manrope"; font-weight: 600; font-display: swap; src: url("fonts/Manrope-600.woff2") format("woff2"); }
-@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url("fonts/Manrope-700.woff2") format("woff2"); }
+/* The brand: Graerose Consulting. Wine, Graphite and Rose on the warm Fog neutral,
+   set in Sora (SIL Open Font License). To rebrand, change the tokens below, the
+   files in fonts/ and brand/, and the report's pack in app/brand/, or give your
+   own pack a web/ folder (see "Branding" in README.md). */
+@font-face { font-family: "Sora"; font-weight: 400; font-display: swap; src: url("fonts/Sora-400.woff2") format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 500; font-display: swap; src: url("fonts/Sora-500.woff2") format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 600; font-display: swap; src: url("fonts/Sora-600.woff2") format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 700; font-display: swap; src: url("fonts/Sora-700.woff2") format("woff2"); }
 
 :root {
-  --bg: #f6f8fb;
+  --bg: #f5f4f2;
   --surface: #ffffff;
-  --text: #0f1b2d;
-  --muted: #5e6b80;
-  --border: #e1e7ef;
-  --accent: #1f4e8c;
+  --text: #23252b;
+  --muted: #5c616b;
+  --border: #e2dfda;
+  /* Wine: links, primary buttons and the rule across the top */
+  --accent: #7a2e3f;
   --accent-text: #ffffff;
-  /* Beacon Gold: decoration only, it can't carry text on white */
-  --brand: #c9a227;
-  --ok-bg: #e2f1e8;
-  --ok-text: #1e7b4f;
+  --brand: #7a2e3f;
+  --ok-bg: #e3f0e7;
+  --ok-text: #2f7d4f;
   --error-bg: #fbe7e6;
   --error-text: #a3261d;
-  --info-bg: #e8eef7;
+  --info-bg: #f0d9d8;
   /* Type, corners and the console: the same in light and dark */
-  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius: 8px;
   --radius-small: 6px;
-  --console-bg: #081120;
-  --console-text: #e9eef5;
-  --console-muted: #8d9ab0;
-  --console-line: #203351;
-  --console-accent: #e2c35a;
-  --console-accent-2: #c9a227;
+  --console-bg: #17181c;
+  --console-text: #eceae7;
+  --console-muted: #9da2ac;
+  --console-line: #3a3d45;
+  --console-accent: #e9b9c0;
+  --console-accent-2: #c98a96;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a1424;
-    --surface: #101d31;
-    --text: #e9eef5;
-    --muted: #8d9ab0;
-    --border: #203351;
-    --accent: #e2c35a;
-    --accent-text: #0a1424;
-    --brand: #d4b24c;
-    --ok-bg: #12352a;
-    --ok-text: #4cc38a;
+    --bg: #17181c;
+    --surface: #23252b;
+    --text: #eceae7;
+    --muted: #9da2ac;
+    --border: #3a3d45;
+    --accent: #e9b9c0;
+    --accent-text: #23252b;
+    --brand: #e9b9c0;
+    --ok-bg: #1d3526;
+    --ok-text: #5cc48c;
     --error-bg: #46201d;
     --error-text: #f4a49d;
-    --info-bg: #15243b;
+    --info-bg: #4a2a32;
   }
 }
 * { box-sizing: border-box; }
@@ -82,6 +82,7 @@ button, .button {
   padding: 0.45rem 0.9rem; border-radius: var(--radius-small);
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
 }
+button, .button { white-space: nowrap; }
 button:hover, .button:hover { border-color: var(--accent); text-decoration: none; }
 button:disabled { opacity: 0.6; cursor: wait; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
@@ -92,7 +93,10 @@ form.inline { display: inline; }
 
 table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); white-space: nowrap; }
+/* The device list has nine columns: keep model and version whole, and the cells a little closer */
+table.devices th, table.devices td { padding-left: 0.55rem; padding-right: 0.55rem; }
+table.devices td:nth-child(4), table.devices td:nth-child(5) { white-space: nowrap; }
 tr:last-child td { border-bottom: 0; }
 .row-actions { white-space: nowrap; text-align: right; }
 
@@ -210,7 +214,7 @@ h2 { font-size: 1.15rem; margin: 1.75rem 0 0.75rem; }
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 0.75rem 1rem; margin-bottom: 1rem;
 }
-.toolbar input { width: 14rem !important; display: inline-block !important; margin: 0 !important; }
+.toolbar input { width: 16rem !important; display: inline-block !important; margin: 0 !important; }
 .toolbar .hint { margin: 0; }
 .run-form { margin-bottom: 1rem; }
 

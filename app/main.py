@@ -54,10 +54,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     cipher = CredentialCipher(settings.secret_key)
     templates = Jinja2Templates(directory=BASE_DIR / "templates")
     templates.env.filters["iso"] = lambda dt: dt.isoformat() + "Z" if dt else ""
-    # Changes whenever a stylesheet or script changes, so browsers fetch the new one
-    templates.env.globals["STATIC_VERSION"] = hashlib.sha256(b"".join(
-        p.read_bytes() for p in sorted((BASE_DIR / "static").rglob("*")) if p.is_file())).hexdigest()[:10]
+    # A brand pack may carry its own web files (app/brand/<name>/web: logos, icon, theme.css loaded
+    # after style.css, fonts). Without them the pages use the default brand in static/.
+    brand_web = report_pdf.BRAND_DIR / report_pdf.DEFAULT_BRAND / "web"
+    # Changes whenever a stylesheet, script or brand file changes, so browsers fetch the new one
+    web_files = [p for d in (BASE_DIR / "static", brand_web) for p in sorted(d.rglob("*")) if p.is_file()]
+    templates.env.globals["STATIC_VERSION"] = hashlib.sha256(b"".join(p.read_bytes() for p in web_files)).hexdigest()[:10]
     templates.env.globals["BRAND_COMPANY"] = report_pdf.load_brand()["company"]
+    templates.env.globals["BRAND_WEB"] = brand_web.is_dir()
     templates.env.globals["CHECK_LABELS"] = {c.key: c.label for c in assurance.READINESS_CHECKS}
     templates.env.globals["SNAPSHOT_AREAS"] = assurance.SNAPSHOT_AREAS | {
         "managed_devices": "Managed firewalls", "system": "System info",
@@ -74,6 +78,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.middleware("http")(add_security_headers)
     app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+    if brand_web.is_dir():
+        app.mount("/brand", StaticFiles(directory=brand_web), name="brand")
     app.state.settings = settings
     runner = JobRunner(SessionLocal, cipher, max_workers=settings.max_concurrent_jobs,
                        timeout=settings.job_timeout, runs_dir=settings.runs_dir,

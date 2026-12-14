@@ -61,7 +61,7 @@ async def add_security_headers(request, call_next):
     headers.setdefault("Referrer-Policy", "same-origin")
     if not request.url.path.startswith(_CSP_EXEMPT):
         headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
-    if request.url.path not in ("/healthz",) and not request.url.path.startswith("/static/"):
+    if request.url.path not in ("/healthz",) and not request.url.path.startswith(("/static/", "/brand/")):
         # Pages show device details and job output; don't leave copies in shared caches
         headers.setdefault("Cache-Control", "no-store")
     return response

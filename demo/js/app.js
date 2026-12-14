@@ -326,7 +326,21 @@
     if (openJob && Store.isActive(openJob)) Views.updateJob(main, openJob);
   }
 
+  // A visit is wiped 24 hours after it started: checked when the page opens and
+  // when its tab is shown again, so it never happens in the middle of a click.
+  function expireVisit() {
+    if (!Store.expire()) return false;
+    flash(`Your earlier visit started more than ${Store.VISIT_HOURS} hours ago, so your copy of the demo was wiped. Pick a starting point to begin again.`);
+    resetArmed = false;
+    shownRoute = null;
+    return true;
+  }
+
   Store.init();
+  expireVisit();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && expireVisit()) go("#/");
+  });
   window.addEventListener("hashchange", render);
   window.setInterval(tick, 200);
   render();

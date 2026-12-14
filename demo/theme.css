@@ -1,54 +1,53 @@
-/* Brand tokens for the demo: Harborlight Consulting, a fictional firm.
+/* Brand tokens for the demo: Graerose Consulting.
 
    This is the one stylesheet to replace when the brand changes: every colour,
    font and corner the demo uses is a token below. The app tokens are the real
    tool's own (app/static/style.css); the rest are for the pieces only the demo
-   has. Nothing else in the demo sets a colour or a font. The Manrope files
+   has. Nothing else in the demo sets a colour or a font. The Sora files
    are in fonts/, declared in style.css. */
 
 :root {
   /* Surfaces and text */
-  --bg: #f6f8fb;
+  --bg: #f5f4f2;
   --surface: #ffffff;
-  --text: #0f1b2d;
-  --muted: #5e6b80;
-  --border: #e1e7ef;
+  --text: #23252b;
+  --muted: #5c616b;
+  --border: #e2dfda;
 
-  /* The accent that carries action: links, primary buttons */
-  --accent: #1f4e8c;
+  /* Wine: the accent that carries action (links, primary buttons) and the top rule */
+  --accent: #7a2e3f;
   --accent-text: #ffffff;
-  /* Beacon Gold: decoration only, it can't carry text on white */
-  --brand: #c9a227;
+  --brand: #7a2e3f;
 
   /* Status */
-  --ok-bg: #e2f1e8;
-  --ok-text: #1e7b4f;
+  --ok-bg: #e3f0e7;
+  --ok-text: #2f7d4f;
   --warn-bg: #fdf3dc;
   --warn-text: #8a5a00;
   --error-bg: #fbe7e6;
   --error-text: #a3261d;
-  --info-bg: #e8eef7;
+  --info-bg: #f0d9d8;
 
   /* Type and shape */
-  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-body);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius: 8px;
   --radius-small: 6px;
 
   /* The console: dark in both colour schemes */
-  --console-bg: #081120;
-  --console-text: #e9eef5;
-  --console-muted: #8d9ab0;
-  --console-line: #203351;
-  --console-accent: #e2c35a;
-  --console-accent-2: #c9a227;
+  --console-bg: #17181c;
+  --console-text: #eceae7;
+  --console-muted: #9da2ac;
+  --console-line: #3a3d45;
+  --console-accent: #e9b9c0;
+  --console-accent-2: #c98a96;
 
   /* The strip across the top that marks the page as a demo */
-  --demo-bg: #0b2545;
-  --demo-text: #e9eef5;
-  --demo-tag-bg: #c9a227;
-  --demo-tag-text: #0b2545;
+  --demo-bg: #23252b;
+  --demo-text: #eceae7;
+  --demo-tag-bg: #e9b9c0;
+  --demo-tag-text: #23252b;
   /* Notes that only the demo shows, such as a planted problem */
   --demo-note-bg: #fdf3dc;
   --demo-note-border: #e5c877;
@@ -57,47 +56,47 @@
   /* The report: always on white paper, whatever the colour scheme */
   --report-font: var(--font-body);
   --report-paper: #ffffff;
-  --report-ink: #0f1b2d;
-  --report-ink-2: #44536a;
-  --report-muted: #5e6b80;
-  --report-line: #e1e7ef;
-  --report-divider: #ebeff5;
+  --report-ink: #23252b;
+  --report-ink-2: #3f434b;
+  --report-muted: #5c616b;
+  --report-line: #e2dfda;
+  --report-divider: #ebe8e4;
   /* Rules and bands, and the accent dark enough for small text */
-  --report-accent: #c9a227;
-  --report-accent-text: #1f4e8c;
-  --report-good: #1e7b4f;
-  --report-good-soft: #e2f1e8;
+  --report-accent: #7a2e3f;
+  --report-accent-text: #7a2e3f;
+  --report-good: #2f7d4f;
+  --report-good-soft: #e3f0e7;
   --report-warn: #8a5a12;
   --report-warn-soft: #f6e8d2;
   --report-bad: #b42e2e;
   --report-bad-soft: #fbeaea;
-  --report-neutral: #44536a;
-  --report-neutral-soft: #ebeff5;
+  --report-neutral: #3f434b;
+  --report-neutral-soft: #ebe8e4;
   /* Timeline segments, first stage to last */
-  --report-stage-1: #0b2545;
-  --report-stage-2: #1f4e8c;
-  --report-stage-3: #c9a227;
-  --report-stage-4: #e6d48f;
+  --report-stage-1: #23252b;
+  --report-stage-2: #7a2e3f;
+  --report-stage-3: #b9707f;
+  --report-stage-4: #e9b9c0;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a1424;
-    --surface: #101d31;
-    --text: #e9eef5;
-    --muted: #8d9ab0;
-    --border: #203351;
-    --accent: #e2c35a;
-    --accent-text: #0a1424;
-    --brand: #d4b24c;
-    --ok-bg: #12352a;
-    --ok-text: #4cc38a;
+    --bg: #17181c;
+    --surface: #23252b;
+    --text: #eceae7;
+    --muted: #9da2ac;
+    --border: #3a3d45;
+    --accent: #e9b9c0;
+    --accent-text: #23252b;
+    --brand: #e9b9c0;
+    --ok-bg: #1d3526;
+    --ok-text: #5cc48c;
     --warn-bg: #3d2f12;
     --warn-text: #f1c86b;
     --error-bg: #46201d;
     --error-text: #f4a49d;
-    --info-bg: #15243b;
-    --demo-bg: #060d19;
+    --info-bg: #4a2a32;
+    --demo-bg: #101114;
     --demo-note-bg: #3d2f12;
     --demo-note-border: #6b5320;
     --demo-note-text: #f1c86b;

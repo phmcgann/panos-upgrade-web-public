@@ -1,0 +1,4 @@
+# Made by `node docs/tools/capture.cjs --clips` and by render.sh
+assets/
+renders/
+.hyperframes/

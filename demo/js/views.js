@@ -116,7 +116,7 @@
       <ul class="start-notes muted small">
         <li>The clients, hostnames, serial numbers and addresses are all fictional.</li>
         <li>${releasesNote()}</li>
-        <li>Nothing leaves this page. Your copy is kept in this browser only, and <strong>Reset demo</strong> wipes it.</li>
+        <li>Nothing leaves this page. Your copy is kept in this browser only. It is wiped ${Store.VISIT_HOURS} hours after you start, or sooner with <strong>Reset demo</strong>.</li>
         <li>Time is compressed: a 12-minute upgrade plays in about a minute. The console and the report show the real-life times.</li>
       </ul>
     </div>`;
@@ -574,8 +574,8 @@
     <div class="page-head"><h1>About this demo</h1></div>
     <div class="card about">
       <p>PAN-OS Upgrade Web is a self-hosted tool for upgrading Palo Alto Networks firewalls and Panorama across many
-        clients. It wraps <a href="https://github.com/cdot65/pan-os-upgrade" rel="noopener">pan-os-upgrade</a> and
-        <a href="https://pan.dev/panos/docs/panos-upgrade-assurance/" rel="noopener">PAN-OS Upgrade Assurance</a> in a web
+        clients. It wraps <a href="https://github.com/cdot65/pan-os-upgrade" target="_blank" rel="noopener">pan-os-upgrade</a> and
+        <a href="https://pan.dev/panos/docs/panos-upgrade-assurance/" target="_blank" rel="noopener">PAN-OS Upgrade Assurance</a> in a web
         interface: readiness checks, a dry run, the install and reboot, a before-and-after comparison, and a report for the client.</p>
       <h3>What is real here</h3>
       <p>The pages, their wording and the order of every step are the tool's own. The rules are the real ones too: an
@@ -594,7 +594,8 @@
         it faster still. Console timestamps, durations and the report show how long each step takes in real life.</p>
       <h3>Your copy</h3>
       <p>What you do is kept in this browser's local storage only${Store.memoryOnly ? " (this browser is blocking storage, so it lasts until you close the tab)" : ""}.
-        Nobody else sees it, and <strong>Reset demo</strong> at the top wipes it.</p>
+        Nobody else sees it. It is wiped ${Store.VISIT_HOURS} hours after you started${Store.expiresAt ? `, which for this visit is ${time(Store.expiresAt)}` : ""},
+        and <strong>Reset demo</strong> at the top wipes it sooner.</p>
     </div>`;
   }
 

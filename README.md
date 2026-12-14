@@ -1,20 +1,73 @@
-# panos-upgrade-web
+# PAN-OS Upgrade Web
 
-A self-hosted web UI and API for upgrading Palo Alto Networks firewalls and
-Panorama, built on [pan-os-upgrade](https://github.com/cdot65/pan-os-upgrade)
-and [PAN-OS Upgrade Assurance](https://pan.dev/panos/docs/panos-upgrade-assurance/).
+**Upgrade Palo Alto Networks firewalls and Panorama from one page, with checks
+before and after.** A self-hosted web UI and API built on
+[pan-os-upgrade](https://github.com/cdot65/pan-os-upgrade) and
+[PAN-OS Upgrade Assurance](https://pan.dev/panos/docs/panos-upgrade-assurance/),
+by [Graerose Consulting](https://graerose.net).
+
+[![A 45-second walkthrough: clients, a readiness check, a dry run, an upgrade and reboot, the before-and-after comparison, and the report](docs/images/walkthrough.gif)](docs/images/walkthrough.mp4)
+
+[Watch it as a video](docs/images/walkthrough.mp4) ·
+[Illustrated guide](docs/GUIDE.md) ·
+[Deployment guide](docs/DEPLOY.md) ·
+[Try the demo](#try-it-without-a-firewall) ·
+[Changelog](CHANGELOG.md)
 
 It is designed for managing many clients: each client has its own Panoramas,
-firewalls (standalone or HA) and credentials.
+firewalls (standalone or HA pairs) and credentials, and each engineer has
+their own login.
 
-## Status
+## What it does
 
-| Step | What it adds | State |
-| --- | --- | --- |
-| 1. Foundation | Clients, devices, encrypted credentials, connection tests, Panorama import | Done |
-| 2. Readiness checks | Pre-checks and snapshots for firewalls (Upgrade Assurance) and Panorama, with live output and reports | Done |
-| 3. Upgrades | pan-os-upgrade jobs (dry run first), post-upgrade checks, PASS/FAIL report | Done |
-| 4. Hardening | HTTPS, encrypted backups, login lockout, deployment guide | Done |
+- **Keeps every client's devices in one place.** Add a Panorama and import
+  the firewalls it manages, or add standalone firewalls and HA pairs.
+  Passwords are stored encrypted, or entered for one run only.
+- **Checks a device is ready.** Read-only readiness checks (pending changes,
+  licenses, disk space, HA, NTP, content version and more) and a snapshot of
+  the device's state.
+- **Makes you rehearse first.** A real upgrade unlocks only after a dry run of
+  the same version has passed, and needs the device's name typed to confirm.
+- **Runs the upgrade and shows it live.** pan-os-upgrade installs the image
+  and reboots, an HA pair one member at a time. Its console and an overall
+  progress bar update as it goes.
+- **Compares before and after.** Interfaces, routes, BGP peers, IPsec
+  tunnels, sessions and licenses are compared once the device is back. A
+  missing route, peer or tunnel fails the job.
+- **Hands you a report.** A branded PDF for the client, with the outcome, the
+  timeline and every check.
+- **Is built for a team.** Individual logins, admin and engineer roles, an
+  activity log, login lockout, HTTPS and encrypted daily backups.
+
+## A look at it
+
+| | |
+| --- | --- |
+| [![A client's Panorama and firewalls, each with its readiness result](docs/images/client-devices.png)](docs/images/client-devices.png) | [![An upgrade in progress: the overall progress bar and the live console](docs/images/upgrade-install.png)](docs/images/upgrade-install.png) |
+| **Every device of a client**, with its model, version, HA state and readiness. | **An upgrade in progress**, with pan-os-upgrade's own output live. |
+| [![The before-and-after comparison of a finished upgrade](docs/images/upgrade-passed.png)](docs/images/upgrade-passed.png) | [![The first page of the report](docs/images/report.png)](docs/images/report.png) |
+| **Before and after**, compared area by area. | **The report**, ready to hand to the client. |
+
+The [illustrated guide](docs/GUIDE.md) walks through every step with a
+picture of each. The pictures and the video come from the tool's own demo, so
+every client, device, serial number and address in them is made up.
+
+## Try it without a firewall
+
+`demo/` holds a copy of the interface that runs entirely in your browser,
+with made-up clients and devices and real, current PAN-OS release numbers.
+It needs no install and can't reach a device:
+
+```bash
+git clone https://github.com/phmcgann/panos-upgrade-web-public.git
+cd panos-upgrade-web-public/demo
+python3 -m http.server 8090     # then open http://localhost:8090
+```
+
+Pick the release the made-up estate starts on, then take a firewall through a
+readiness check, a dry run, an upgrade and its report. An upgrade that really
+takes a quarter of an hour plays in about a minute.
+[demo/README.md](demo/README.md) covers hosting it for other people to try.
 
 ## Requirements
 
@@ -50,6 +103,8 @@ somewhere safe and separate, such as a password manager: without
 decrypted.
 
 ## Using it
+
+Each step below is pictured in the [illustrated guide](docs/GUIDE.md).
 
 1. **Add a client.** Optionally save default credentials, which every device
    of that client uses unless it has its own.
@@ -168,37 +223,58 @@ minutes (`LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES`).
 
 ## Branding
 
-The tool ships branded for **Harborlight Consulting**, a fictional firm made
-up for this project (navy, gold and green, set in Manrope); any resemblance to
-a real company is unintended. The brand is in three places:
+The tool carries the brand of **[Graerose Consulting](https://graerose.net)**,
+its author's consultancy: wine, graphite and rose on a warm neutral, set in
+Sora. The brand is in three places:
 
 - **The pages**: the colour and font tokens at the top of
-  `app/static/style.css`, the Manrope files in `app/static/fonts` and the logo
+  `app/static/style.css`, the Sora files in `app/static/fonts` and the logo
   files in `app/static/brand`.
-- **The PDF report**: `app/brand/harborlight/`, which holds `brand.json`
+- **The PDF report**: `app/brand/graerose/`, which holds `brand.json`
   (company name, colours, and the logo as vector paths) and the typeface's
   four weights in `fonts/`.
 - **The demo**: `demo/theme.css`, `demo/brand.js`, `demo/fonts` and
   `demo/brand`.
 
-To use your own brand, copy `app/brand/harborlight/` to
+**Use your own brand before you hand a report to a client.** Out of the box
+the report says "Prepared by Graerose Consulting", which is only true of
+reports Graerose prepared. Copy `app/brand/graerose/` to
 `app/brand/<yourbrand>/`, change its `brand.json` and fonts, and set
 `REPORT_BRAND=<yourbrand>` in `.env`. Logo paths may use only the `M`, `L`,
-`C` and `Z` commands. Then change the tokens and the logo files for the pages.
+`C` and `Z` commands. To brand the pages too, give the pack a `web/` folder
+with `lockup.svg`, `lockup-on-dark.svg`, `icon.svg` and a `theme.css` that
+overrides the tokens in `app/static/style.css` (plus any fonts it loads); the
+pages then use those instead of `app/static/brand`. If `REPORT_BRAND` names a
+pack that isn't there, the app says so in its log and uses the built-in one.
+
+The code is under the [Apache License 2.0](LICENSE). As that licence says
+(section 6), it doesn't cover the author's name and logo: Graerose Consulting
+is a real business, so please put your own brand on your own work.
 
 ## Public demo
 
-`demo/` holds a browser-only demo of the interface for showing the tool to
-people: fictional clients and devices, scripted checks and upgrades, and
-nothing that can reach a real device. Its software lists show real, current
-PAN-OS releases, refreshed daily from a public list. It is a folder of static
-files that reuses the app's stylesheet, and it can be hosted as plain files or
-as its own small stack behind a Cloudflare Tunnel. It takes its colours, fonts
+The demo in `demo/` (see [Try it without a firewall](#try-it-without-a-firewall))
+is a folder of static files that reuses the app's stylesheet: fictional
+clients and devices, scripted checks and upgrades, and nothing that can reach
+a real device. Its software lists show real, current PAN-OS releases,
+refreshed daily from a public list. It can be hosted as plain files or as its
+own small stack behind a Cloudflare Tunnel, and it takes its colours, fonts
 and names from `demo/theme.css` and `demo/brand.js`. See
 [demo/README.md](demo/README.md).
 
 Keep the demo and the real tool apart: the demo is the only one of the two
 that belongs on the internet.
+
+## Documentation
+
+| | |
+| --- | --- |
+| [docs/GUIDE.md](docs/GUIDE.md) | The illustrated guide: every step, with a picture of each. |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | A permanent host, HTTPS, backups, restoring and updating. |
+| [demo/README.md](demo/README.md) | The browser-only demo, and hosting it yourself. |
+| [docs/walkthrough/README.md](docs/walkthrough/README.md) | How the screenshots and the video are made, so they can be redone after a change. |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version. |
+| `/api/docs` in the running app | The interactive API reference. |
 
 ## Development
 
@@ -210,3 +286,6 @@ APP_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))") 
 ADMIN_PASSWORD=dev-password \
 uvicorn app.main:create_app --factory --reload
 ```
+
+To retake the screenshots or render the video again after changing the
+interface, see [docs/walkthrough/README.md](docs/walkthrough/README.md).

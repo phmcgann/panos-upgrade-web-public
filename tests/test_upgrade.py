@@ -224,7 +224,7 @@ def test_dry_run_streams_pan_os_upgrade_output(app, client, fake_device, monkeyp
     text = pdf_text(client.get(f"/jobs/{job_id}/report.pdf"))
     assert "Ready to upgrade to PAN-OS 11.1.4" in text and "Nothing was installed or rebooted" in text
     assert "A configuration backup was saved during the dry run and is available" in text
-    assert "Prepared by Harborlight Consulting" in text
+    assert "Prepared by Graerose Consulting" in text
 
 
 def test_not_ready_device_stops_before_pan_os_upgrade(app, client, fake_device, monkeypatch):
@@ -892,6 +892,17 @@ def test_pdf_report_says_plainly_when_an_upgrade_stopped():
     text = " ".join(" ".join(page.extract_text().split())
                     for page in PdfReader(io.BytesIO(report_pdf.build_pdf(data))).pages)
     assert "saved before and after the upgrade and are available if needed for any recovery or rollback" in text
+
+
+def test_missing_brand_pack_falls_back_to_the_built_in_one(caplog):
+    """A REPORT_BRAND left over from an older version must not stop the app from starting."""
+    from app import report_pdf
+
+    assert report_pdf.pick_brand(None) == report_pdf.pick_brand("") == report_pdf.BUILT_IN_BRAND
+    assert report_pdf.pick_brand(report_pdf.BUILT_IN_BRAND) == report_pdf.BUILT_IN_BRAND
+    assert report_pdf.pick_brand("harborlight") == report_pdf.BUILT_IN_BRAND
+    assert "no such brand pack" in caplog.text
+    assert report_pdf.load_brand()["company"] == "Graerose Consulting"
 
 
 def test_pdf_report_waits_for_the_job_to_finish(app, client):

@@ -1,5 +1,6 @@
 // The demo's "database": one object in this browser's localStorage.
-// Every visitor gets their own copy, and Reset wipes it.
+// Every visitor gets their own copy. Reset wipes it, and so does time: a
+// visit lasts 24 hours from when it started.
 (function (Demo) {
   "use strict";
 
@@ -9,9 +10,18 @@
   const MAX_FINISHED_JOBS = 60;
   const DRY_RUN_VALID_MS = 7 * 24 * 3600 * 1000;
   const ENGINEER = "Demo Engineer";
+  const VISIT_HOURS = 24; // a visit is wiped this long after it started
+  const VISIT_MS = VISIT_HOURS * 3600 * 1000;
 
   let state = null;
   let memoryOnly = false; // localStorage unavailable (private mode, blocked): keep going in memory
+
+  // Past its 24 hours, or without a usable start time. Measured on the real
+  // clock, not the demo's, which runs ahead as upgrades play back.
+  function tooOld(visit) {
+    const started = visit ? visit.createdAt : null;
+    return typeof started !== "number" || !Number.isFinite(started) || Date.now() - started >= VISIT_MS;
+  }
 
   function load() {
     try {
@@ -19,7 +29,7 @@
       const raw = window.localStorage.getItem(KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return parsed && parsed.schema === SCHEMA ? parsed : null;
+      return parsed && parsed.schema === SCHEMA ? parsed : null; // an old one is wiped by expire()
     } catch (err) {
       memoryOnly = true;
       return null;
@@ -38,11 +48,21 @@
 
   const Store = {
     ENGINEER,
+    VISIT_HOURS,
     get state() { return state; },
     get memoryOnly() { return memoryOnly; },
+    // When this visit will be wiped, on the real clock
+    get expiresAt() { return state ? state.createdAt + VISIT_MS : null; },
     save,
 
     init() { state = load(); return state; },
+
+    // Wipes a visit that has had its 24 hours. True when it did.
+    expire() {
+      if (!state || !tooOld(state)) return false;
+      Store.reset();
+      return true;
+    },
 
     start(baseKey) {
       if (!Demo.BASES[baseKey]) return null;

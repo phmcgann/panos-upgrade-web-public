@@ -67,3 +67,26 @@ def test_demo_data_is_fictional():
     # Real serial numbers never start 0999
     serials = re.findall(r'"(\d{12})"', data)
     assert serials and all(s.startswith("0999") for s in serials)
+
+
+def test_demo_wipes_a_visit_after_24_hours():
+    """The page promises visitors their copy is wiped after 24 hours, so the code has to do it."""
+    store = (DEMO / "js" / "store.js").read_text()
+    app = (DEMO / "js" / "app.js").read_text()
+    views = (DEMO / "js" / "views.js").read_text()
+    assert re.search(r"const VISIT_HOURS = 24;", store)
+    assert "Date.now() - started >= VISIT_MS" in store, "the 24 hours run on the real clock"
+    # Checked when the page opens and when its tab is shown again
+    assert re.search(r"Store\.init\(\);\s*expireVisit\(\);", app) and "visibilitychange" in app
+    assert views.count("wiped ${Store.VISIT_HOURS} hours after") == 2, "the start page and About both say so"
+
+
+def test_demo_links_to_other_sites_open_in_a_new_tab():
+    """The demo is shown inside a frame on other sites, where a link that replaces the page is a dead end."""
+    found = 0
+    for source in SOURCES:
+        for tag in re.findall(r"<a\b[^>]*\bhref=[\"'](?:https?:)?//[^>]*>", source.read_text()):
+            found += 1
+            assert 'target="_blank"' in tag, f"{source.name}: {tag} would open inside the frame"
+            assert re.search(r'rel="[^"]*\bnoopener\b', tag), f"{source.name}: {tag} needs rel=\"noopener\""
+    assert found >= 2, "the About page's links weren't found, so this test is checking nothing"

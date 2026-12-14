@@ -1,0 +1,198 @@
+<!doctype html>
+<!-- The walkthrough video: a HyperFrames composition (https://hyperframes.heygen.com).
+     Everything under assets/ is made by `node docs/tools/capture.cjs --clips`; see README.md. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Sora"; font-weight: 400; src: url("assets/Sora-400.woff2") format("woff2"); }
+      @font-face { font-family: "Sora"; font-weight: 500; src: url("assets/Sora-500.woff2") format("woff2"); }
+      @font-face { font-family: "Sora"; font-weight: 600; src: url("assets/Sora-600.woff2") format("woff2"); }
+      @font-face { font-family: "Sora"; font-weight: 700; src: url("assets/Sora-700.woff2") format("woff2"); }
+      /* The brand's tokens, as in app/static/style.css */
+      :root {
+        --fog: #f5f4f2;
+        --surface: #ffffff;
+        --ink: #23252b;
+        --muted: #5c616b;
+        --line: #e2dfda;
+        --wine: #7a2e3f;
+        --rose: #e9b9c0;
+        --rose-soft: #f0d9d8;
+        --green: #2f7d4f;
+        --green-soft: #e3f0e7;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--fog); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--fog);
+        font-family: "Sora", sans-serif; color: var(--ink); }
+      .clip { position: absolute; }
+
+      /* ---- title and end cards ---- */
+      .card { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+      .card .rule { width: 96px; height: 6px; border-radius: 3px; background: var(--wine); margin-bottom: 44px; }
+      .card h1 { font-size: 128px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; }
+      .card p { margin-top: 32px; font-size: 44px; line-height: 1.35; color: var(--muted); }
+      .card .by { margin-top: 72px; display: flex; align-items: center; gap: 24px; font-size: 32px; color: var(--muted); }
+      .card .by img { height: 60px; }
+      .card .url { margin-top: 56px; padding: 22px 40px; border-radius: 14px; background: var(--ink); color: #fff;
+        font-size: 36px; font-weight: 500; letter-spacing: -0.01em; }
+      .card .built { margin-top: 44px; font-size: 28px; color: var(--muted); }
+
+      /* ---- the caption above the window ---- */
+      #top { left: 160px; top: 20px; width: 1600px; height: 104px; }
+      .caption { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 26px; height: 104px; }
+      .caption .step { flex: none; width: 68px; height: 68px; border-radius: 50%; background: var(--wine); color: #fff;
+        font-size: 34px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+      .caption h2 { font-size: 46px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; }
+      .caption p { margin-top: 4px; font-size: 28px; line-height: 1.3; color: var(--muted); }
+      #mark { position: absolute; right: 0; top: 32px; height: 40px; }
+
+      /* ---- the browser window the clips play in ---- */
+      #window { position: absolute; left: 160px; top: 132px; width: 1600px; height: 936px; border-radius: 18px; overflow: hidden;
+        background: var(--surface); border: 1px solid var(--line);
+        box-shadow: 0 30px 70px rgba(35, 37, 43, 0.16), 0 4px 14px rgba(35, 37, 43, 0.08); }
+      #chrome { position: absolute; left: 0; top: 0; width: 100%; height: 36px; background: #eceae7; border-bottom: 1px solid var(--line);
+        display: flex; align-items: center; padding: 0 18px; gap: 9px; }
+      #chrome i { width: 12px; height: 12px; border-radius: 50%; background: #cfcbc5; }
+      #chrome b { margin-left: 22px; font-size: 16px; font-weight: 500; color: var(--muted); }
+      #chrome em { margin-left: auto; font-size: 16px; font-style: normal; color: var(--muted); }
+      #screen { position: absolute; left: 0; top: 36px; width: 1600px; height: 900px; overflow: hidden; background: var(--fog); }
+      #screen video { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+
+      /* ---- the report ---- */
+      #pages { left: 0; top: 132px; width: 1920px; height: 948px; overflow: hidden;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30px); mask-image: linear-gradient(to bottom, transparent 0, #000 30px); }
+      #pages img { position: absolute; width: 820px; border-radius: 6px; border: 1px solid var(--line);
+        box-shadow: 0 26px 60px rgba(35, 37, 43, 0.16), 0 4px 12px rgba(35, 37, 43, 0.08); }
+      #page-1 { left: 110px; top: 24px; }
+      #page-2 { left: 990px; top: 24px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="44.8" data-width="1920" data-height="1080" data-fps="30">
+
+      <!-- 0.0  Title: on screen from the first frame, which is the still a paused GIF shows -->
+      <div id="title" class="clip card" data-start="0" data-duration="3.6" data-track-index="0">
+        <div class="rule"></div>
+        <h1>PAN-OS Upgrade Web</h1>
+        <p>Upgrade Palo Alto Networks firewalls<br />and Panorama from one page.</p>
+        <div class="by"><span>by</span><img src="assets/lockup.svg" alt="Graerose Consulting" /></div>
+      </div>
+
+      <!-- 3.6 to 41.1  The caption row -->
+      <div id="top" class="clip" data-start="3.6" data-duration="37.5" data-track-index="1">
+        <div class="caption" id="cap-clients">
+          <div><h2>Every client in one place</h2><p>Panoramas, standalone firewalls and HA pairs, client by client.</p></div>
+        </div>
+        <div class="caption" id="cap-readiness">
+          <div class="step">1</div>
+          <div><h2>Check readiness</h2><p>Read-only checks, and a snapshot of the device's state.</p></div>
+        </div>
+        <div class="caption" id="cap-dry">
+          <div class="step">2</div>
+          <div><h2>Dry run first</h2><p>Downloads the image and backs up the config. Nothing reboots.</p></div>
+        </div>
+        <div class="caption" id="cap-upgrade">
+          <div class="step">3</div>
+          <div><h2>Upgrade and reboot</h2><p>Type the device's name to confirm, then follow it live.</p></div>
+        </div>
+        <div class="caption" id="cap-compare">
+          <div class="step">4</div>
+          <div><h2>Before and after, compared</h2><p>Routes, tunnels and interfaces: anything missing fails the job.</p></div>
+        </div>
+        <div class="caption" id="cap-report">
+          <div class="step">5</div>
+          <div><h2>A report for the client</h2><p>The outcome, the timeline and every check, as a branded PDF.</p></div>
+        </div>
+        <img id="mark" src="assets/lockup.svg" alt="Graerose Consulting" />
+      </div>
+
+      <!-- 3.6 to 36.6  The window, and the clips in it. A video takes its timing from itself alone,
+           so the window has none: the script fades it in and out. -->
+      <div id="window">
+        <div id="chrome"><i></i><i></i><i></i><b data-layout-ignore>PAN-OS Upgrade Web</b>
+          <em data-layout-ignore>The built-in demo: made-up clients and devices</em></div>
+        <div id="screen">
+          <video id="clip-clients" class="clip" src="assets/clients.mp4" muted playsinline
+            data-start="3.6" data-duration="4.5" data-track-index="3"></video>
+          <video id="clip-readiness" class="clip" src="assets/readiness.mp4" muted playsinline
+            data-start="8.1" data-duration="6" data-track-index="3"></video>
+          <video id="clip-dry" class="clip" src="assets/dry-run.mp4" muted playsinline
+            data-start="14.1" data-duration="7.5" data-track-index="3"></video>
+          <video id="clip-upgrade" class="clip" src="assets/upgrade.mp4" muted playsinline
+            data-start="21.6" data-duration="15" data-track-index="3"></video>
+        </div>
+      </div>
+
+      <!-- 36.6  The report -->
+      <div id="pages" class="clip" data-start="36.6" data-duration="4.5" data-track-index="4">
+        <img id="page-1" src="assets/report-1.png" alt="" data-layout-allow-overflow />
+        <img id="page-2" src="assets/report-2.png" alt="" data-layout-allow-overflow />
+      </div>
+
+      <!-- 41.1  End -->
+      <div id="end" class="clip card" data-start="41.1" data-duration="3.7" data-track-index="5">
+        <div class="rule"></div>
+        <h1>Try it without a firewall</h1>
+        <p>The demo runs in your browser,<br />with made-up clients and devices.</p>
+        <div class="url">github.com/phmcgann/panos-upgrade-web-public</div>
+        <div class="built">Built on pan-os-upgrade and PAN-OS Upgrade Assurance</div>
+        <div class="by"><span>by</span><img src="assets/lockup.svg" alt="Graerose Consulting" /></div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const rise = { opacity: 0, y: 26 };
+      const shown = { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" };
+      // When each scene starts, in seconds. The clips' own lengths are set in docs/tools/capture.cjs.
+      const AT = { clients: 3.6, readiness: 8.1, dry: 14.1, upgrade: 21.6, compare: 32.7, report: 36.6, end: 41.1 };
+
+      // Title: all there on the first frame, which is the still a paused GIF shows. Only the rule draws.
+      tl.fromTo("#title .rule", { scaleX: 0.35 }, { scaleX: 1, duration: 0.7, ease: "power3.out" }, 0.1);
+      tl.to("#title", { opacity: 0, duration: 0.3, ease: "power1.in" }, AT.clients - 0.3);
+
+      // Captions: each one in at its scene's start and out at its end
+      const captions = [
+        ["#cap-clients", AT.clients, AT.readiness], ["#cap-readiness", AT.readiness, AT.dry], ["#cap-dry", AT.dry, AT.upgrade],
+        ["#cap-upgrade", AT.upgrade, AT.compare], ["#cap-compare", AT.compare, AT.report], ["#cap-report", AT.report, AT.end],
+      ];
+      gsap.set(captions.map((c) => c[0]), { opacity: 0 });
+      for (const [id, start, end] of captions) {
+        tl.fromTo(id, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, start + 0.05);
+        if (document.querySelector(id + " .step")) {
+          tl.fromTo(id + " .step", { scale: 0.4 }, { scale: 1, duration: 0.5, ease: "back.out(2)" }, start + 0.05);
+        }
+        tl.to(id, { opacity: 0, x: 24, duration: 0.25, ease: "power1.in" }, end - 0.27);
+      }
+      tl.fromTo("#mark", { opacity: 0 }, { opacity: 1, duration: 0.5 }, AT.clients + 0.1);
+      tl.to("#mark", { opacity: 0, duration: 0.3 }, AT.end - 0.3);
+
+      // The window
+      gsap.set("#window", { opacity: 0 });
+      tl.fromTo("#window", { opacity: 0, y: 60, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, AT.clients);
+      tl.to("#window", { opacity: 0, y: -30, duration: 0.3, ease: "power1.in" }, AT.report - 0.3);
+
+      // The report: two pages rise, then the longer one drifts up
+      tl.fromTo("#page-1", { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, AT.report + 0.05);
+      tl.fromTo("#page-2", { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, AT.report + 0.2);
+      tl.to("#page-1", { y: -150, duration: 3.2, ease: "power1.inOut" }, AT.report + 1.0);
+      tl.to("#page-2", { y: -420, duration: 3.2, ease: "power1.inOut" }, AT.report + 1.0);
+      tl.to("#pages", { opacity: 0, duration: 0.3, ease: "power1.in" }, AT.end - 0.3);
+
+      // End
+      tl.fromTo("#end .rule", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, AT.end + 0.1);
+      tl.fromTo("#end h1", rise, shown, AT.end + 0.15);
+      tl.fromTo("#end p", rise, shown, AT.end + 0.3);
+      tl.fromTo("#end .url", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, AT.end + 0.55);
+      tl.fromTo(["#end .built", "#end .by"], { opacity: 0 }, { opacity: 1, duration: 0.5 }, AT.end + 0.9);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

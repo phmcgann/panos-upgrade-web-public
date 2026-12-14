@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}PAN-OS Upgrade Web{% endblock %}</title>
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='brand/icon.svg') }}?v={{ STATIC_VERSION }}">
+  {% if BRAND_WEB %}{% set brand_files, brand_dir = 'brand', '' %}{% else %}{% set brand_files, brand_dir = 'static', 'brand/' %}{% endif %}
+  <link rel="icon" type="image/svg+xml" href="{{ url_for(brand_files, path=brand_dir ~ 'icon.svg') }}?v={{ STATIC_VERSION }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v={{ STATIC_VERSION }}">
+  {% if BRAND_WEB %}<link rel="stylesheet" href="{{ url_for('brand', path='theme.css') }}?v={{ STATIC_VERSION }}">{% endif %}
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/">
       <picture>
-        <source srcset="{{ url_for('static', path='brand/lockup-on-dark.svg') }}?v={{ STATIC_VERSION }}" media="(prefers-color-scheme: dark)">
-        <img src="{{ url_for('static', path='brand/lockup.svg') }}?v={{ STATIC_VERSION }}" alt="{{ BRAND_COMPANY }}">
+        <source srcset="{{ url_for(brand_files, path=brand_dir ~ 'lockup-on-dark.svg') }}?v={{ STATIC_VERSION }}" media="(prefers-color-scheme: dark)">
+        <img src="{{ url_for(brand_files, path=brand_dir ~ 'lockup.svg') }}?v={{ STATIC_VERSION }}" alt="{{ BRAND_COMPANY }}">
       </picture>
       <span>PAN-OS Upgrade Web</span>
     </a>

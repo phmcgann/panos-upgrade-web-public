@@ -6,10 +6,11 @@ a client's hands: configuration backups, license details and the raw console.
 
 The brand is a folder, app/brand/<name>/: brand.json (company, colours and the
 logo as vector paths) with the typeface's four weights beside it in fonts/. The
-default is Harborlight Consulting, a fictional firm. REPORT_BRAND picks another.
+default is Graerose Consulting, the author's own brand. REPORT_BRAND picks another.
 """
 
 import json
+import logging
 import os
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -29,7 +30,20 @@ from reportlab.platypus import (BaseDocTemplate, Flowable, Frame, KeepTogether, 
                                 PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
 BRAND_DIR = Path(__file__).parent / "brand"
-DEFAULT_BRAND = os.environ.get("REPORT_BRAND") or "harborlight"
+BUILT_IN_BRAND = "graerose"
+
+
+def pick_brand(name: str | None) -> str:
+    """The pack REPORT_BRAND names, or the built-in one when it's unset or isn't there
+    (a pack from an older version, or a typo), so a stale setting can't stop the app."""
+    if not name or (BRAND_DIR / name / "brand.json").is_file():
+        return name or BUILT_IN_BRAND
+    logging.getLogger(__name__).warning(
+        "REPORT_BRAND=%s: no such brand pack in app/brand, using %s", name, BUILT_IN_BRAND)
+    return BUILT_IN_BRAND
+
+
+DEFAULT_BRAND = pick_brand(os.environ.get("REPORT_BRAND"))
 
 
 @lru_cache

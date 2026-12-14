@@ -27,7 +27,7 @@ Opening `index.html` straight from disk works too.
 | `style.css` | The real tool's stylesheet, copied from `app/static/style.css`. Don't edit it here. |
 | `theme.css` | **Brand tokens**: every colour, font and corner the demo uses. |
 | `brand.js` | **Brand names**: product name, the company on the report, the report's logo. |
-| `brand/`, `fonts/` | The logo files and the Manrope typeface, copied from `app/static`. |
+| `brand/`, `fonts/` | The logo files and the Sora typeface, copied from `app/static`. |
 | `demo.css` | Layout for the pieces only the demo has (demo strip, start page, guide, report). |
 | `versions.js` | The real PAN-OS releases the software lists show. Written by `tools/refresh_versions.py`. |
 | `live/versions.js` | Empty as shipped. In the container, a newer list appears here once a day. |
@@ -40,8 +40,9 @@ Opening `index.html` straight from disk works too.
 
 ## Rebranding
 
-The demo ships branded for **Harborlight Consulting**, a fictional firm made
-up for this project, the same as the real tool.
+The demo carries the **Graerose Consulting** brand, the same as the real tool.
+Graerose is the author's own consultancy. The clients and devices in the demo
+are made up.
 
 To use another brand, replace the values in `theme.css` and `brand.js`, and
 the logo files in `brand/`. Nothing else sets a colour, a font or a name, so
@@ -89,7 +90,8 @@ written to the file. To use another source in the same format, set
   out of step with the real stylesheet, or if the real tool gains a check, a
   snapshot area or a stage the demo doesn't have.
 - **Each visitor has their own copy**, in their browser's local storage. It is
-  never sent anywhere, and **Reset demo** wipes it.
+  never sent anywhere. It is wiped 24 hours after the visit started, the next
+  time the page is opened or its tab is shown, and **Reset demo** wipes it sooner.
 - **Time is compressed.** An upgrade plays in about a minute. Console
   timestamps and the report show real-life durations.
 
